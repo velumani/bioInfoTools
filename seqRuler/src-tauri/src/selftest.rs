@@ -60,7 +60,8 @@ fn resolve(path: &str) -> PathBuf {
     }
 }
 
-#[tauri::command]
+// async: see "new-window" in main.rs.
+#[tauri::command(async)]
 pub fn selftest_open(app: AppHandle, paths: Vec<String>) {
     crate::open_files(&app, paths.iter().map(|p| resolve(p)).collect());
 }

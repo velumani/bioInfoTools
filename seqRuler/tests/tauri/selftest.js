@@ -38,13 +38,15 @@
     let failures = 0;
     let area = '';
     // Progress is written as it goes, so a run that hangs shows where.
+    const progress = () => call('selftest_report', { name: 'progress.txt', lines: lines, done: false });
     const section = name => {
       area = name; lines.push('', `## ${name}  (${((Date.now() - t00) / 1000).toFixed(1)} s, window ${document.visibilityState})`);
-      call('selftest_report', { name: 'progress.txt', lines: lines, done: false });
+      progress();
     };
     const check = (ok, what, got) => {
       if (!ok) failures++;
       lines.push((ok ? 'PASS ' : 'FAIL ') + what + (!ok && got !== undefined ? '  GOT ' + JSON.stringify(got) : ''));
+      progress();
     };
     const until = async (test, ms) => {
       const end = Date.now() + (ms || 3000);
@@ -289,8 +291,9 @@
 
       section('Large file (2.7 MB, 60,000 Windows line endings)');
       await click('#closeBtn'); await wait(100);
-      let t0 = performance.now(); await openInput('out/large_crlf.fasta'); await until(() => bar().includes('60,000'), 8000);
-      check(bar().includes('60,000'), `opens and checks (${Math.round(performance.now() - t0)} ms)`, bar());
+      const many = (60000).toLocaleString();   // written the way this system writes numbers
+      let t0 = performance.now(); await openInput('out/large_crlf.fasta'); await until(() => bar().includes(many), 8000);
+      check(bar().includes(many), `opens and checks (${Math.round(performance.now() - t0)} ms)`, bar());
       t0 = performance.now(); await click('#checkFixAll'); check(bar().includes('no unexpected'), `Fix all (${Math.round(performance.now() - t0)} ms)`);
       const original = await textOf('out/large_crlf.fasta');
       t0 = performance.now(); name = await save('#checkSave');

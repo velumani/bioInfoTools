@@ -32,4 +32,24 @@ if [ ! -f "$OUT/report.txt" ]; then
   exit 1
 fi
 cat "$OUT/report.txt"
-tail -1 "$OUT/report.txt" | grep -q ', 0 failed$'
+
+# Windows and Linux pass files to open as arguments: the first goes to the first window, the second to its own.
+echo
+echo "## Files named when the app starts"
+SEQRULER_TEST_SCRIPT="$(native "$HERE/selftest-args.js")" target/selftest/debug/seqruler \
+  "$SEQRULER_TEST_SAMPLES/line-endings/samples/01_lf.fasta" "$SEQRULER_TEST_SAMPLES/file-check/samples/13_messy.fasta" &
+APP=$!
+for _ in $(seq 30); do
+  [ -f "$OUT/args-seq-1.txt" ] && [ -f "$OUT/args-seq-2.txt" ] && break
+  sleep 1
+done
+kill "$APP" 2>/dev/null || true
+STARTED=0
+if grep -q 'Opened 01_lf.fasta' "$OUT/args-seq-1.txt" && grep -q 'Opened 13_messy.fasta' "$OUT/args-seq-2.txt"; then
+  echo "PASS two files named at the start open in two windows"
+else
+  echo "FAIL two files named at the start open in two windows"
+  cat "$OUT"/args-*.txt || true
+  STARTED=1
+fi
+tail -1 "$OUT/report.txt" | grep -q ', 0 failed$' && [ "$STARTED" = 0 ]

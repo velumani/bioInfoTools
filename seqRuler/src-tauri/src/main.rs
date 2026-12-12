@@ -191,8 +191,10 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 
 fn menu_command(app: &AppHandle, id: &str) {
     match id {
+        // On Windows, making a window inside an event handler freezes the app, so another thread does it.
         "new-window" => {
-            let _ = new_window(app);
+            let app = app.clone();
+            std::thread::spawn(move || new_window(&app).map(|_| ()));
         }
         // The page decides: it closes the file, or asks for the window to be closed when none is open.
         "close-file" => {
