@@ -1,0 +1,4 @@
+Primer list
+Fwd ACGTACGTTAGC
+Rev TTGACCGTAGCA
+no final newline

@@ -1,0 +1,4 @@
+;seqA first
+MKVLAAGIVG
+;seqB
+MSTNPKPQRK

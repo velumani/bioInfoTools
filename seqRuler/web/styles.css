@@ -1,0 +1,365 @@
+* { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  display: flex;
+  flex-direction: column;
+  font: 13px -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  color: #1f2328;
+  background: #f4f5f7;
+}
+
+.hidden { display: none !important; }
+
+#toolbar {
+  flex: none;
+  padding: 6px 10px 4px;
+  background: #fafbfc;
+  border-bottom: 1px solid #d5d9e0;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 3px 0;
+}
+
+.bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.bar .spacer { flex: 1; }
+
+.bar .divider {
+  align-self: stretch;
+  width: 1px;
+  margin: 2px 0;
+  background: #d5d9e0;
+}
+
+.muted { color: #6b7280; white-space: nowrap; min-width: 80px; }
+
+input, select, button, textarea { font: inherit; }
+
+input[type="number"] { width: 70px; }
+input[type="number"].num { width: 64px; }
+#prefixInput { width: 44px; font-family: ui-monospace, Menlo, monospace; text-align: center; }
+#prefixInput.custom { background: #fff7e0; border-color: #f0c96a; }
+input[type="text"], input[type="search"] {
+  padding: 2px 6px;
+  border: 1px solid #b9bfc8;
+  border-radius: 5px;
+}
+#searchInput { width: 230px; }
+#insertText, #fastaHeader { width: 140px; }
+#rangeText { width: 170px; }
+#recordSelect { max-width: 330px; padding: 2px 4px; }
+
+button {
+  padding: 3px 10px;
+  border: 1px solid #aeb5bf;
+  border-radius: 5px;
+  background: #fff;
+}
+button:hover:not(:disabled) { background: #eef3fa; }
+button:active:not(:disabled) { background: #dfe7f3; }
+button:disabled { opacity: 0.45; }
+
+details summary {
+  padding: 2px 0 4px;
+  color: #374151;
+  cursor: pointer;
+  user-select: none;
+}
+
+.paste {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 2px 0 6px;
+}
+
+#pasteText {
+  flex: 1;
+  height: 120px;
+  padding: 6px;
+  font: 12px Menlo, Monaco, "Courier New", monospace;
+  border: 1px solid #b9bfc8;
+  border-radius: 5px;
+  resize: vertical;
+}
+
+#stage { position: relative; flex: 1; min-height: 0; }
+
+/* The row height (36px) must match ROW_H in app.js. */
+#view {
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  overflow: auto;
+  background: #fff;
+  font: 14px Menlo, Monaco, "Courier New", monospace;
+  outline: none;
+}
+
+/* Used to measure one character so the fit-to-window width can be worked out. */
+.probe {
+  position: absolute;
+  top: 0; left: 0;
+  visibility: hidden;
+  white-space: pre;
+}
+
+#canvas { position: relative; min-width: 100%; }
+
+#layer {
+  --cw: 2;
+  position: absolute;
+  top: 0; left: 0;
+  min-width: 100%;
+  width: max-content;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.row {
+  height: 36px;
+  padding-left: 16px;
+  white-space: pre;
+}
+
+.ruler {
+  height: 16px;
+  line-height: 16px;
+  color: #7a8394;
+}
+
+.seq {
+  height: 20px;
+  line-height: 20px;
+  color: #111827;
+}
+
+.row.hdr {
+  line-height: 36px;
+  font-weight: 600;
+  color: #0b5cad;
+}
+
+/* Each residue sits in a cell of (number width + 1) characters, with the residue under
+   the last digit of its number, so every number lines up with its residue. */
+.c {
+  position: relative;
+  display: inline-block;
+  width: calc(var(--cw) * 1ch);
+  padding-right: 1ch;
+  text-align: right;
+}
+.c.sel { background: #bcd9ff; }
+.c.hit { background: #fde68a; }
+.c.cur { background: #fb923c; }
+.c.pos { box-shadow: inset 0 -3px 0 #1d4ed8; }
+.c.ctl { color: #9aa3b2; }
+
+.eol {
+  position: relative;
+  display: inline-block;
+  width: 0;
+  height: 20px;
+}
+
+.caret::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #e11d48;
+  animation: blink 1.1s steps(1) infinite;
+}
+.c.caret::before { left: calc((var(--cw) - 2) * 1ch - 1px); }
+.eol.caret::before { left: calc(-1ch - 1px); }
+.eol.caret.start::before { left: -1px; }
+
+@keyframes blink { 50% { opacity: 0; } }
+
+/* Hidden text box that receives keys, paste and cut for the sequence. */
+#sink {
+  position: absolute;
+  top: 0; left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  opacity: 0;
+  resize: none;
+  overflow: hidden;
+  outline: none;
+  pointer-events: none;
+}
+
+#empty {
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  color: #6b7280;
+  background: #fff;
+  line-height: 1.6;
+  text-align: center;
+  pointer-events: none;
+}
+#empty p { margin: 0; }
+
+#statusbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 26px;
+  padding: 0 10px;
+  border-top: 1px solid #d5d9e0;
+  background: #fafbfc;
+  font-size: 12px;
+  color: #374151;
+}
+
+#status {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#message {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#message.error { color: #b42318; }
+
+.overlay {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(31, 35, 40, 0.35);
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(580px, calc(100% - 40px));
+  max-height: calc(100% - 40px);
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid #aeb5bf;
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+}
+
+.sheet h2 { margin: 0; font-size: 15px; }
+
+.sheet label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+
+#batchText { width: 280px; }
+
+.picks-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.picks-head .spacer { flex: 1; }
+
+#batchList {
+  min-height: 48px;
+  max-height: 260px;
+  overflow: auto;
+  padding: 4px 8px;
+  border: 1px solid #d5d9e0;
+  border-radius: 5px;
+}
+
+#batchList label {
+  display: flex;
+  padding: 2px 0;
+  white-space: nowrap;
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+#batchMessage {
+  min-height: 1.4em;
+  margin: 0;
+  color: #374151;
+}
+#batchMessage.error { color: #b42318; }
+
+/* File check bar under the toolbar: green when the file has no unexpected markings, amber when it has. */
+.notice {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  background: #fff7e0;
+  border-bottom: 1px solid #f0c96a;
+  color: #5c4100;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.notice .spacer { flex: 1; }
+.notice button { flex: none; white-space: nowrap; }
+.notice code { background: #fdecc0; padding: 0 3px; border-radius: 3px; }
+.notice.ok { background: #e8f6ec; border-bottom-color: #9ed3ad; color: #14532d; }
+
+/* File check review sheet */
+.sheet.wide { width: min(980px, calc(100% - 40px)); }
+.sheet .summary { margin: 0; }
+.buttons .spacer { flex: 1; }
+#checkList { overflow: auto; min-height: 120px; border: 1px solid #d5d9e0; border-radius: 6px; }
+#checkList details { border-bottom: 1px solid #e5e7eb; }
+#checkList details:last-child { border-bottom: none; }
+#checkList summary { display: flex; align-items: center; gap: 8px; padding: 7px 10px; cursor: pointer; background: #fafbfc; }
+#checkList summary .fixnote { margin-left: auto; color: #6b7280; font-size: 12px; }
+#checkList .why { margin: 6px 12px 4px 34px; color: #4b5563; font-size: 12px; }
+#checkList ol { margin: 0; padding: 4px 10px 8px 34px; list-style: none; }
+#checkList li { display: flex; align-items: center; gap: 10px; padding: 2px 0; font-size: 12px; }
+#checkList li label { min-width: 160px; white-space: nowrap; }
+#checkList li .where { color: #4b5563; min-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px; }
+#checkList li code { flex: 1; font: 12px ui-monospace, Menlo, monospace; white-space: pre; overflow: hidden; text-overflow: ellipsis; color: #374151; }
+#checkList li code mark { background: #fca5a5; color: #7f1d1d; border-radius: 2px; padding: 0 1px; }
+#checkList li button { padding: 1px 8px; font-size: 12px; }
+#checkList .more { margin: 0 12px 8px 34px; color: #6b7280; font-size: 12px; }
+#checkMessage { margin: 0; min-height: 1.2em; }

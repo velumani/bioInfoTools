@@ -1,0 +1,26 @@
+[package]
+name = "seqruler"
+version = "1.1.0"
+description = "Numbered viewer and editor for plain text, FASTA and multi-FASTA"
+edition = "2021"
+rust-version = "1.94"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[features]
+# Only for tests/tauri/run.sh: runs a test script in the page and answers the native dialogs for it.
+# Never part of a normal build.
+selftest = []
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
