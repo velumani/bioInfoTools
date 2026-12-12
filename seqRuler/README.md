@@ -1,7 +1,7 @@
 # SeqRuler
 
 A numbered viewer and editor for plain text, FASTA sequences (DNA, RNA or protein) and multi-FASTA files.
-The desktop app is built with Tauri 2. The Intel Mac build (macOS 11 or later) is ready and tested; the Windows, Linux and Apple Silicon builds are prepared but not yet built or tested (see Build).
+The desktop app is built with Tauri 2. It runs on macOS 11 or later (Intel and Apple Silicon), Windows and Linux (x64).
 
 ## Start it
 
@@ -85,7 +85,7 @@ Command-line tools (grep, awk, samtools, BLAST and others) expect plain files: U
 ## Build
 
 - **This Mac:** `npm install` once, then `./build-mac.sh`. The app goes to `dist/SeqRuler.app`. It needs Node.js, Rust and the Xcode Command Line Tools.
-- **Windows, Linux and Apple Silicon:** `.github/workflows/seqruler.yml` (at the top of this repository) builds and tests all three on GitHub's computers whenever SeqRuler changes. The installers are attached to each finished run under Actions > Build SeqRuler.
+- **Installers for every system:** `.github/workflows/seqruler.yml` (at the top of this repository) builds and tests them on GitHub whenever SeqRuler changes. They are attached to each finished run under Actions > Build SeqRuler.
 - **On a Windows or Linux computer:** with Node.js, Rust and [Tauri's prerequisites](https://v2.tauri.app/start/prerequisites/) installed, run `npm install`, then `npm run build`.
 - None of the builds is signed with a paid certificate, so macOS and Windows warn when the app is first opened on another computer.
 
