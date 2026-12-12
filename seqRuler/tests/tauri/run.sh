@@ -39,7 +39,7 @@ echo "## Files named when the app starts"
 SEQRULER_TEST_SCRIPT="$(native "$HERE/selftest-args.js")" target/selftest/debug/seqruler \
   "$SEQRULER_TEST_SAMPLES/line-endings/samples/01_lf.fasta" "$SEQRULER_TEST_SAMPLES/file-check/samples/13_messy.fasta" &
 APP=$!
-for _ in $(seq 30); do
+for _ in $(seq 120); do
   [ -f "$OUT/args-seq-1.txt" ] && [ -f "$OUT/args-seq-2.txt" ] && break
   sleep 1
 done

@@ -48,7 +48,12 @@ jobs:
         env:
           SEQRULER_TEST_WAIT: 400
         run: |
-          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a tests/tauri/run.sh; else tests/tauri/run.sh; fi
+          if [ "$RUNNER_OS" = Linux ]; then
+            # The runner has no desktop services; without this GTK waits 25 seconds for each of them.
+            DBUS_SESSION_BUS_ADDRESS=disabled: xvfb-run -a tests/tauri/run.sh
+          else
+            tests/tauri/run.sh
+          fi
       - name: Build the installers
         # Also runs when a check failed, so that the build can still be tried out.
         if: ${{ !cancelled() }}
