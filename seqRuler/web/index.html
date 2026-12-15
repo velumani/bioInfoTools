@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>SeqRuler</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="toolbar">
+    <div class="bar">
+      <button id="openBtn" type="button">Open file…</button>
+      <input id="fileInput" type="file" hidden>
+      <button id="closeBtn" type="button" disabled title="Close this file and return to the start screen">Close file</button>
+      <span id="recordWrap" class="hidden">
+        <label>Header
+          <select id="recordSelect" title="Choose the FASTA record to display and edit"></select>
+        </label>
+      </span>
+      <label>Position <input id="posInput" type="number" min="1" step="1" placeholder="e.g. 120"></label>
+      <button id="posGo" type="button" disabled>Go</button>
+      <span class="divider"></span>
+      <label>Wrap at <input id="wrapWidth" type="number" min="10" max="1000" step="1" value="60"> residues</label>
+      <label class="check"><input id="fitBox" type="checkbox" checked> Fit to window</label>
+      <label class="check" title="Typing replaces the character after the cursor instead of inserting"><input id="overwriteBox" type="checkbox"> Overwrite</label>
+      <span class="spacer"></span>
+      <button id="undoBtn" type="button" disabled>Undo</button>
+      <button id="redoBtn" type="button" disabled>Redo</button>
+    </div>
+    <div class="bar">
+      <label>Search <input id="searchInput" type="search" placeholder="sequence or text"></label>
+      <label class="check"><input id="caseBox" type="checkbox"> Case sensitive</label>
+      <button id="findPrev" type="button" title="Previous match (Shift+Enter)">◀</button>
+      <button id="findNext" type="button" title="Next match (Enter)">▶</button>
+      <span id="matchInfo" class="muted"></span>
+      <span class="divider"></span>
+      <label>Insert <input id="insertText" type="text" placeholder="characters"></label>
+      <label>before position <input id="insertPos" type="number" min="1" step="1" placeholder="cursor"></label>
+      <button id="insertBtn" type="button" disabled>Insert</button>
+      <span class="divider"></span>
+      <label title="Characters that start a header line. The default, &gt;, reads FASTA. Change it for files that mark headers another way, for example @ or ;">Header prefix <input id="prefixInput" type="text" value="&gt;" maxlength="10" spellcheck="false" autocomplete="off"></label>
+    </div>
+    <div class="bar">
+      <label>Replace positions <input id="rangeFrom" type="number" min="1" step="1" class="num"></label>
+      <label>to <input id="rangeTo" type="number" min="1" step="1" class="num"></label>
+      <label>with <input id="rangeText" type="text" placeholder="leave empty to delete"></label>
+      <button id="rangeBtn" type="button" disabled>Replace</button>
+      <button id="batchBtn" type="button" disabled title="Replace one character at a chosen position in the sequences you pick, or in all of them">Edit across sequences…</button>
+      <button id="rcBtn" type="button" disabled title="Reverse complement DNA or RNA: the sequences you pick, or all of them">Reverse complement…</button>
+      <button id="revBtn" type="button" disabled title="Reverse the sequences you pick, or all of them (any sequence, protein too)">Reverse…</button>
+      <button id="compBtn" type="button" disabled title="Complement DNA or RNA without reversing: the sequences you pick, or all of them">Complement…</button>
+      <span class="spacer"></span>
+      <span class="bar-group">
+        <label>Save line length <input id="saveWidth" type="number" min="10" max="1000" step="1" value="60" class="num"></label>
+        <label id="fastaHeaderWrap" class="hidden">FASTA header <input id="fastaHeader" type="text" value="sequence"></label>
+        <button id="saveTxt" type="button" disabled>Save as .txt</button>
+        <button id="saveFasta" type="button" disabled>Save as .fasta</button>
+      </span>
+    </div>
+    <details id="pasteBox" open>
+      <summary>Paste text or FASTA</summary>
+      <div class="paste">
+        <textarea id="pasteText" spellcheck="false" placeholder="Paste plain text or FASTA here, then click Load pasted text."></textarea>
+        <div><button id="loadPaste" type="button">Load pasted text</button></div>
+      </div>
+    </details>
+  </header>
+  <div id="checkBar" class="notice hidden" role="status" aria-live="polite">
+    <span id="checkText"></span>
+    <span class="spacer"></span>
+    <button id="checkReview" type="button" title="List every marking with its line, column and place in the sequence, and choose which to fix">Review…</button>
+    <button id="checkFixAll" type="button" title="Fix every marking listed">Fix all</button>
+    <button id="checkUndo" type="button" title="Undo the last fix">Undo fix</button>
+    <button id="checkSave" type="button" title="Save the file with the fixes. Nothing else in the file changes.">Save cleaned file…</button>
+  </div>
+  <div id="stage">
+    <main id="view">
+      <div id="canvas"><div id="layer"></div></div>
+    </main>
+    <textarea id="sink" aria-label="Sequence editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+    <div id="empty">
+      <p><strong>No text loaded.</strong></p>
+      <p>Paste text or FASTA above, click “Open file…”, or drop a file here.</p>
+      <p>Click in the sequence to place the cursor. Then type, paste (<span data-mac data-other="Ctrl+V">⌘V</span>), delete or select characters.</p>
+    </div>
+  </div>
+  <footer id="statusbar">
+    <span id="status"></span>
+    <span id="message"></span>
+  </footer>
+  <div id="batchOverlay" class="overlay hidden">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="batchTitle">
+      <h2 id="batchTitle">Edit a position across sequences</h2>
+      <div class="fields">
+        <label>At position <input id="batchPos" type="number" min="1" step="1" class="num" placeholder="e.g. 120"></label>
+        <label>replace that character with <input id="batchText" type="text" placeholder="one or more characters; empty deletes it"></label>
+      </div>
+      <div id="batchPicks">
+        <div class="picks-head">
+          <strong>Sequences to change</strong>
+          <span class="spacer"></span>
+          <button id="batchPickAll" type="button">Select all</button>
+          <button id="batchPickNone" type="button">Clear</button>
+        </div>
+        <div class="pick-search">
+          <label>Search headers <input id="batchSearch" type="search" placeholder="text in a header" spellcheck="false" autocomplete="off"></label>
+          <span id="batchSearchCount" class="count-tab hidden" aria-live="polite"></span>
+          <button id="batchSearchGo" type="button" title="Show only the sequences whose header matches (Enter)">Show matches</button>
+          <button id="batchSearchAll" type="button" class="hidden" title="Show every sequence again">Show all</button>
+        </div>
+        <div id="batchList" class="pick-list"></div>
+      </div>
+      <p id="batchMessage"></p>
+      <div class="buttons">
+        <button id="batchCancel" type="button">Cancel</button>
+        <button id="batchApply" type="button">Apply</button>
+      </div>
+    </div>
+  </div>
+  <div id="rcOverlay" class="overlay hidden">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rcTitle">
+      <h2 id="rcTitle">Reverse complement sequences</h2>
+      <div class="fields">
+        <label id="rcAsWrap" title="Auto reads a sequence with U and no T as RNA (A pairs with U), anything else as DNA (A pairs with T)">Read as
+          <select id="rcAs">
+            <option value="auto" selected>Auto (DNA or RNA for each sequence)</option>
+            <option value="dna">DNA (A pairs with T)</option>
+            <option value="rna">RNA (A pairs with U)</option>
+          </select>
+        </label>
+        <label id="rcMarkWrap" class="check" title="Adds the words to the header of every sequence that is changed, so the saved file shows it"><input id="rcMark" type="checkbox"> <span>Add “<span id="rcMarkWord">reverse complement</span>” to the headers</span></label>
+      </div>
+      <div id="rcPicks">
+        <div class="picks-head">
+          <strong id="rcPicksTitle">Sequences to reverse complement</strong>
+          <span class="spacer"></span>
+          <button id="rcPickAll" type="button">Select all</button>
+          <button id="rcPickNone" type="button">Clear</button>
+        </div>
+        <div class="pick-search">
+          <label>Search headers <input id="rcSearch" type="search" placeholder="text in a header" spellcheck="false" autocomplete="off"></label>
+          <span id="rcSearchCount" class="count-tab hidden" aria-live="polite"></span>
+          <button id="rcSearchGo" type="button" title="Show only the sequences whose header matches (Enter)">Show matches</button>
+          <button id="rcSearchAll" type="button" class="hidden" title="Show every sequence again">Show all</button>
+        </div>
+        <div id="rcList" class="pick-list"></div>
+      </div>
+      <p id="rcMessage" class="sheet-message"></p>
+      <div class="buttons">
+        <button id="rcCancel" type="button">Cancel</button>
+        <button id="rcApply" type="button">Apply</button>
+      </div>
+    </div>
+  </div>
+  <div id="checkOverlay" class="overlay hidden">
+    <div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="checkTitle">
+      <h2 id="checkTitle">File check</h2>
+      <p id="checkSummary" class="summary"></p>
+      <div id="checkList"></div>
+      <p id="checkMessage"></p>
+      <div class="buttons">
+        <button id="checkPickAll" type="button">Select all</button>
+        <button id="checkPickNone" type="button">Clear</button>
+        <span class="spacer"></span>
+        <button id="checkClose" type="button">Close</button>
+        <button id="checkFixSel" type="button">Fix selected</button>
+      </div>
+    </div>
+  </div>
+  <script src="core.js"></script>
+  <script src="native.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

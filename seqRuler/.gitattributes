@@ -1,0 +1,6 @@
+* text=auto eol=lf
+# Sample files keep their exact bytes: their line endings are what the tests check.
+tests/**/samples/** -text
+*.png binary
+*.ico binary
+*.icns binary

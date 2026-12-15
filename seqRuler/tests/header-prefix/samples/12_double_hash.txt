@@ -1,0 +1,6 @@
+##id1
+ACGTAC
+##id2
+GGCCTT
+#not a header
+AAAA
