@@ -65,6 +65,24 @@ A file is read as FASTA if any line starts with `>`. Otherwise it is read as pla
   - A sequence shorter than the position is left unchanged, and the dialog says how many were skipped.
   - The whole change is one undo step. For plain text, the change applies to the text.
 
+## Reverse complement, Reverse and Complement
+
+- **Reverse complement…**, **Reverse…** and **Complement…** (next to **Edit across sequences…**) open the same dialog. Reverse complement reverses each chosen sequence and replaces every base with its partner; Reverse only reverses the order; Complement only replaces the bases, keeping the order.
+- **Choose the sequences:** the dialog lists every record with what it looks like (DNA, RNA, "T and U both found", "not DNA or RNA", empty). Check the ones to change, or click **Select all**. The record on screen is checked when the dialog opens. Empty records cannot be checked. For Reverse complement and Complement, records that are not DNA or RNA (for example protein) cannot be checked either; Reverse works on any sequence. For plain text, the whole text is changed.
+- **Read as** (Reverse complement and Complement): **Auto** reads a sequence that has U and no T as RNA (A pairs with U) and anything else as DNA (A pairs with T). A sequence with both T and U is skipped in Auto; choose **DNA** or **RNA** to include it.
+- **What is kept:** upper and lower case; the IUPAC ambiguity codes are complemented (R↔Y, K↔M, B↔V, D↔H; S, W, N and X stay); gaps and stops (`-` `.` `*`) stay. In plain text, line breaks stay where they were, so every line keeps its length.
+- **Add "reverse complement" / "reversed" / "complement" to the headers** (off by default) marks each changed record, so the saved file shows it.
+- The dialog says how many sequences will change, and which are skipped and why, before you apply. The whole change is one undo step.
+
+## Header search in the sequence lists
+
+The lists in **Edit across sequences…**, **Reverse complement…**, **Reverse…** and **Complement…** have a **Search headers** box.
+
+- Type part of a header (case is ignored). The number of matching headers appears beside the box, or "No matches" in red.
+- Press **Enter** or click **Show matches** to show only those sequences, with the matching text highlighted and a line such as "Showing 3 of 5 sequences whose header contains "brca1"". The shown list follows the box as you keep typing.
+- While matches are shown, **Select shown** and **Clear shown** act on the shown sequences only. Ticks on sequences that are not shown are kept, and the line under the list says how many of them will be included.
+- **Show all** empties the box and shows every sequence again.
+
 ## Saving
 
 - **Save as .txt:** plain text is saved as it is, with a final line break added if it is missing. For FASTA files, header lines are kept, and each sequence is wrapped at **Save line length** (default 60). Records follow one another without blank lines.
@@ -95,5 +113,5 @@ Command-line tools (grep, awk, samtools, BLAST and others) expect plain files: U
 - `web/`: the interface, shared by every version. `index.html`, `styles.css`, `core.js` (parsing, numbering, wrapping, search, editing and export), `native.js` (the one place that talks to the browser, the Tauri app or the earlier macOS app) and `app.js` (the window and its controls).
 - `src-tauri/`: the Tauri app. `src/main.rs` has the windows, menu, dialogs and file reading and writing; `src/selftest.rs` is only in test builds.
 - `tests/tauri/run.sh`: checks every feature inside the Tauri app. Keep the screen unlocked while it runs; a hidden window runs slowly.
-- `tests/line-endings/`, `tests/file-check/`, `tests/header-prefix/`, `tests/swift-wrapper/`: browser tests. Run them with `node tests/<name>/shadow-run.js` (needs Node.js and Playwright).
+- `tests/line-endings/`, `tests/file-check/`, `tests/header-prefix/`, `tests/reverse-complement/`, `tests/header-search/`, `tests/swift-wrapper/`: browser tests. Run them with `node tests/<name>/shadow-run.js` (needs Node.js and Playwright).
 - `macos/`: the earlier macOS app (Intel only) and its `build.sh`.

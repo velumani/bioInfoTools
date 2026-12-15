@@ -61,6 +61,32 @@
     batchMessage: $('batchMessage'),
     batchCancel: $('batchCancel'),
     batchApply: $('batchApply'),
+    batchSearch: $('batchSearch'),
+    batchSearchCount: $('batchSearchCount'),
+    batchSearchGo: $('batchSearchGo'),
+    batchSearchAll: $('batchSearchAll'),
+    revBtn: $('revBtn'),
+    compBtn: $('compBtn'),
+    rcAsWrap: $('rcAsWrap'),
+    rcMarkWord: $('rcMarkWord'),
+    rcPicksTitle: $('rcPicksTitle'),
+    rcSearch: $('rcSearch'),
+    rcSearchCount: $('rcSearchCount'),
+    rcSearchGo: $('rcSearchGo'),
+    rcSearchAll: $('rcSearchAll'),
+    rcBtn: $('rcBtn'),
+    rcOverlay: $('rcOverlay'),
+    rcTitle: $('rcTitle'),
+    rcAs: $('rcAs'),
+    rcMarkWrap: $('rcMarkWrap'),
+    rcMark: $('rcMark'),
+    rcPicks: $('rcPicks'),
+    rcList: $('rcList'),
+    rcPickAll: $('rcPickAll'),
+    rcPickNone: $('rcPickNone'),
+    rcMessage: $('rcMessage'),
+    rcCancel: $('rcCancel'),
+    rcApply: $('rcApply'),
     status: $('status'),
     message: $('message'),
     checkBar: $('checkBar'),
@@ -492,6 +518,8 @@
     state.savePending = '';
     renderCheckBar();
     closeCheck();
+    ui.batchOverlay.classList.add('hidden');
+    ui.rcOverlay.classList.add('hidden');
     state.rec = 0;
     state.caret = 0;
     state.anchor = null;
@@ -907,6 +935,144 @@
     focusEditor();
   }
 
+  /* ---------- sequence lists with a header search (Edit across sequences, Reverse / Complement) ---------- */
+
+  function listHeader(h) {
+    if (h === null) return '(no header)';
+    if (h === '') return '(empty header)';
+    return h.length > 60 ? h.slice(0, 60) + '…' : h;
+  }
+
+  // Fills a list with one checkbox per record. info(i) may return { disabled, kind, warn } to
+  // grey a record out or show what it looks like beside it.
+  function fillPickList(list, checked, info) {
+    list.innerHTML = '';
+    state.doc.records.forEach((r, i) => {
+      const extra = info ? info(i) : {};
+      const label = document.createElement('label');
+      label.dataset.header = r.header === null ? '' : r.header;
+      label.dataset.shown = listHeader(r.header);
+      if (r.header) label.title = r.header;
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.value = String(i);
+      box.disabled = Boolean(extra.disabled);
+      box.checked = checked.has(i) && !box.disabled;
+      label.classList.toggle('off', box.disabled);
+      label.appendChild(box);
+      label.appendChild(document.createTextNode(` ${i + 1}. `));
+      const hdr = document.createElement('span');
+      hdr.className = 'hdr';
+      hdr.textContent = listHeader(r.header);
+      label.appendChild(hdr);
+      label.appendChild(document.createTextNode(`  (${plural(C.residueCount(r.text), 'residue')})`));
+      if (extra.kind) {
+        const kind = document.createElement('span');
+        kind.className = 'kind' + (extra.warn ? ' warn' : '');
+        kind.textContent = extra.kind;
+        label.appendChild(kind);
+      }
+      list.appendChild(label);
+    });
+  }
+
+  // Header search above a list. Typing shows the number of matching headers beside the box;
+  // Show matches (or Enter) shows only those sequences, with the match highlighted; Show all
+  // brings the others back. While a search is shown, Select all and Clear act on the shown ones.
+  function makeHeaderSearch(p) {
+    let shown = false;
+    const labels = () => [...p.list.querySelectorAll('label')];
+    const query = () => p.input.value.trim().toLowerCase();
+    const matching = q => labels().filter(l => l.dataset.header.toLowerCase().includes(q));
+
+    function count() {
+      const q = query();
+      p.count.classList.toggle('hidden', q === '');
+      if (q === '') return;
+      const n = matching(q).length;
+      p.count.textContent = n === 0 ? 'No matches' : `${n.toLocaleString()} ${n === 1 ? 'match' : 'matches'}`;
+      p.count.classList.toggle('none', n === 0);
+    }
+
+    function highlight(label, q) {
+      const hdr = label.querySelector('.hdr');
+      const t = label.dataset.shown;
+      const at = q ? t.toLowerCase().indexOf(q) : -1;
+      hdr.innerHTML = at === -1 ? esc(t)
+        : esc(t.slice(0, at)) + '<mark>' + esc(t.slice(at, at + q.length)) + '</mark>' + esc(t.slice(at + q.length));
+    }
+
+    function note(text) {
+      let el = p.list.querySelector('.filter-note');
+      if (!text) { if (el) el.remove(); return; }
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'filter-note';
+        p.list.insertBefore(el, p.list.firstChild);
+      }
+      el.textContent = text;
+    }
+
+    function setShown(on) {
+      shown = on;
+      p.all.classList.toggle('hidden', !on);
+      p.pickAll.textContent = on ? 'Select shown' : 'Select all';
+      p.pickNone.textContent = on ? 'Clear shown' : 'Clear';
+    }
+
+    function show() {
+      const q = query();
+      if (q === '') return showAll();
+      const hits = new Set(matching(q));
+      labels().forEach(l => {
+        l.hidden = !hits.has(l);
+        highlight(l, hits.has(l) ? q : '');
+      });
+      note(hits.size === 0
+        ? `No header contains "${p.input.value.trim()}".`
+        : `Showing ${hits.size.toLocaleString()} of ${labels().length.toLocaleString()} sequences whose header contains "${p.input.value.trim()}".`);
+      setShown(true);
+      p.changed();
+    }
+
+    function showAll() {
+      labels().forEach(l => { l.hidden = false; highlight(l, ''); });
+      note('');
+      setShown(false);
+      p.changed();
+    }
+
+    p.input.addEventListener('input', () => {
+      count();
+      if (shown) show();
+    });
+    p.input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); show(); }
+    });
+    p.go.addEventListener('click', show);
+    p.all.addEventListener('click', () => { p.input.value = ''; count(); showAll(); });
+
+    return {
+      reset() { p.input.value = ''; count(); note(''); setShown(false); },
+      // Ticks or clears the boxes that can be changed; only the shown ones while a search is shown.
+      pick(on) {
+        labels().forEach(l => {
+          const box = l.querySelector('input');
+          if (!box.disabled && !l.hidden) box.checked = on;
+        });
+      },
+      // Checked sequences that the search hides at the moment.
+      hiddenChecked() {
+        return labels().filter(l => l.hidden && l.querySelector('input').checked).length;
+      }
+    };
+  }
+
+  function hiddenNote(search) {
+    const n = search.hiddenChecked();
+    return n ? ` ${plural(n, 'checked sequence')} not shown by the search ${n === 1 ? 'is' : 'are'} included.` : '';
+  }
+
   /* ---------- one position across several sequences ---------- */
 
   function batchSay(msg, isError) {
@@ -933,13 +1099,16 @@
     const where = state.doc.kind === 'fasta' ? ` in ${plural(hit, 'sequence')}` : '';
     const skipped = targets.length - hit;
     batchSay(`Will change position ${n}${where}.` +
-      (skipped ? ` ${plural(skipped, 'sequence')} too short and will be skipped.` : ''));
+      (skipped ? ` ${plural(skipped, 'sequence')} too short and will be skipped.` : '') + hiddenNote(batchSearch));
   }
 
+  const batchSearch = makeHeaderSearch({
+    input: ui.batchSearch, count: ui.batchSearchCount, go: ui.batchSearchGo, all: ui.batchSearchAll,
+    list: ui.batchList, pickAll: ui.batchPickAll, pickNone: ui.batchPickNone, changed: () => batchPreview()
+  });
+
   function setPicks(on) {
-    ui.batchList.querySelectorAll('input').forEach(box => {
-      box.checked = on;
-    });
+    batchSearch.pick(on);
     batchPreview();
   }
 
@@ -949,19 +1118,8 @@
     ui.batchTitle.textContent = fasta ? 'Edit a position across sequences' : 'Edit a position in the text';
     ui.batchPicks.classList.toggle('hidden', !fasta);
     ui.batchList.innerHTML = '';
-    if (fasta) {
-      state.doc.records.forEach((r, i) => {
-        const label = document.createElement('label');
-        const box = document.createElement('input');
-        box.type = 'checkbox';
-        box.value = String(i);
-        box.checked = i === state.rec;
-        label.appendChild(box);
-        label.appendChild(document.createTextNode(
-          ` ${i + 1}. ${headerLabel(r.header)}  (${plural(C.residueCount(r.text), 'residue')})`));
-        ui.batchList.appendChild(label);
-      });
-    }
+    if (fasta) fillPickList(ui.batchList, new Set([state.rec]));
+    batchSearch.reset();
     ui.batchPos.value = '';
     ui.batchText.value = '';
     ui.batchOverlay.classList.remove('hidden');
@@ -1007,6 +1165,170 @@
     say(`${what}${where}.` + (skipped ? ` ${plural(skipped, 'sequence')} too short and left unchanged.` : ''));
   }
 
+  /* ---------- reverse complement, reverse, complement ---------- */
+
+  // One dialog for the three: op is 'rc' (reverse complement), 'rev' (reverse) or 'comp' (complement).
+  const OPS = {
+    rc: { verb: 'Reverse complement', past: 'Reverse complemented', mark: 'reverse complement' },
+    rev: { verb: 'Reverse', past: 'Reversed', mark: 'reversed' },
+    comp: { verb: 'Complement', past: 'Complemented', mark: 'complement' }
+  };
+  const KIND_NAME = { dna: 'DNA', rna: 'RNA', mixed: 'T and U both found', empty: 'empty', none: 'not DNA or RNA' };
+  let seqOp = 'rc';
+
+  function rcSay(msg, isError) {
+    ui.rcMessage.textContent = msg;
+    ui.rcMessage.classList.toggle('error', Boolean(isError));
+  }
+
+  // How sequence i would be changed: { as: 'dna' | 'rna' }, {} for Reverse, or why it is skipped.
+  // Reverse works on any sequence; Complement and Reverse complement need DNA or RNA.
+  function rcPlan(i) {
+    const info = C.nucleicType(state.doc.records[i].text);
+    if (info.type === 'empty') return { skip: 'is empty' };
+    if (seqOp === 'rev') return {};
+    if (info.type === 'none') {
+      return { skip: 'has characters that are not nucleotide codes (' + info.bad.map(describe).join(' ') + ')' };
+    }
+    const as = ui.rcAs.value;
+    if (as !== 'auto') return { as: as };
+    if (info.type === 'mixed') return { skip: 'has both T and U; choose DNA or RNA under Read as' };
+    return { as: info.type };
+  }
+
+  function rcTargets() {
+    if (state.doc.kind !== 'fasta') return [0];
+    return [...ui.rcList.querySelectorAll('input')]
+      .filter(box => box.checked && !box.disabled)
+      .map(box => Number(box.value));
+  }
+
+  function kindsText(done) {
+    if (seqOp === 'rev') return '';
+    const dna = done.filter(p => p.as === 'dna').length;
+    const rna = done.length - dna;
+    return ' (' + [dna ? `${dna} as DNA` : '', rna ? `${rna} as RNA` : ''].filter(Boolean).join(', ') + ')';
+  }
+
+  // Says what Apply would do, before the user applies it.
+  function rcPreview() {
+    const fasta = state.doc.kind === 'fasta';
+    const op = OPS[seqOp];
+    const targets = rcTargets();
+    if (targets.length === 0) return rcSay('Check at least one sequence.');
+    const plans = targets.map(rcPlan);
+    const done = plans.filter(p => !p.skip);
+    const skipped = plans.length - done.length;
+    if (done.length === 0) {
+      return rcSay(fasta ? `None of the checked sequences can be ${op.past.toLowerCase()}: ${skipReason(targets, plans)}.`
+        : `This text cannot be ${op.past.toLowerCase()}: it ${plans[0].skip}.`, true);
+    }
+    const what = fasta ? plural(done.length, 'sequence') : 'the text';
+    rcSay(`Will ${op.verb.toLowerCase()} ${what}${kindsText(done)}.` +
+      (skipped ? ` ${plural(skipped, 'sequence')} will be skipped: ${skipReason(targets, plans)}.` : '') +
+      hiddenNote(rcSearch));
+  }
+
+  function skipReason(targets, plans) {
+    const out = [];
+    plans.forEach((p, k) => {
+      if (p.skip && out.length < 3) out.push(`${targets[k] + 1}. ${headerLabel(state.doc.records[targets[k]].header)} ${p.skip}`);
+    });
+    const more = plans.filter(p => p.skip).length - out.length;
+    return out.join('; ') + (more > 0 ? `; and ${more} more` : '');
+  }
+
+  const rcSearch = makeHeaderSearch({
+    input: ui.rcSearch, count: ui.rcSearchCount, go: ui.rcSearchGo, all: ui.rcSearchAll,
+    list: ui.rcList, pickAll: ui.rcPickAll, pickNone: ui.rcPickNone, changed: () => rcPreview()
+  });
+
+  // Lists the sequences with what each looks like (DNA, RNA, ...). Records that cannot be changed
+  // (empty ones; for Complement and Reverse complement also those that are not DNA or RNA) cannot be checked.
+  function fillRcList() {
+    fillPickList(ui.rcList, new Set([state.rec]), i => {
+      const info = C.nucleicType(state.doc.records[i].text);
+      const off = info.type === 'empty' || (seqOp !== 'rev' && info.type === 'none');
+      return {
+        disabled: off,
+        kind: KIND_NAME[info.type] + (info.type === 'none' ? ': ' + info.bad.map(describe).join(' ') : ''),
+        warn: seqOp !== 'rev' && (info.type === 'mixed' || info.type === 'none')
+      };
+    });
+  }
+
+  function setRcPicks(on) {
+    rcSearch.pick(on);
+    rcPreview();
+  }
+
+  function openRc(op) {
+    if (!state.doc) return;
+    seqOp = OPS[op] ? op : 'rc';
+    const o = OPS[seqOp];
+    const fasta = state.doc.kind === 'fasta';
+    ui.rcTitle.textContent = fasta ? `${o.verb} sequences` : `${o.verb} the text`;
+    ui.rcPicksTitle.textContent = `Sequences to ${o.verb.toLowerCase()}`;
+    ui.rcMarkWord.textContent = o.mark;
+    ui.rcAsWrap.classList.toggle('hidden', seqOp === 'rev');
+    ui.rcPicks.classList.toggle('hidden', !fasta);
+    ui.rcMarkWrap.classList.toggle('hidden', !fasta);
+    ui.rcList.innerHTML = '';
+    if (fasta) fillRcList();
+    rcSearch.reset();
+    ui.rcOverlay.classList.remove('hidden');
+    rcPreview();
+    (seqOp === 'rev' ? (fasta ? ui.rcSearch : ui.rcApply) : ui.rcAs).focus();
+  }
+
+  function closeRc() {
+    ui.rcOverlay.classList.add('hidden');
+    focusEditor();
+  }
+
+  // Changes every checked sequence (or the text). Sequences that cannot be changed are left as
+  // they are. The whole change is one undo step.
+  function applyRc() {
+    if (!state.doc) return;
+    const fasta = state.doc.kind === 'fasta';
+    const o = OPS[seqOp];
+    const mark = ' ' + o.mark;
+    const targets = rcTargets();
+    if (targets.length === 0) return rcSay('Check at least one sequence.', true);
+    const changes = [];
+    const plans = targets.map(rcPlan);
+    const done = [];
+    targets.forEach((i, k) => {
+      const p = plans[k];
+      if (p.skip) return;
+      const r = state.doc.records[i];
+      const t = C.transformSequence(r.text, seqOp, p.as);
+      if (t === null) return;
+      const header = fasta && ui.rcMark.checked && r.header !== null && !r.header.endsWith(mark)
+        ? (r.header + mark).trim() : r.header;
+      changes.push({ rec: i, record: { header: header, text: t } });
+      done.push(p);
+    });
+    if (changes.length === 0) {
+      return rcSay(fasta ? `Nothing was changed: ${skipReason(targets, plans)}.`
+        : `Nothing was changed: this text ${plans[0].skip}.`, true);
+    }
+    beginEdit(null);
+    changes.forEach(c => { state.doc.records[c.rec] = c.record; });
+    state.version++;
+    if (changes.some(c => c.rec === state.rec)) state.caret = 0;
+    state.anchor = null;
+    if (fasta && ui.rcMark.checked) fillRecordSelect();
+    finishEdit();
+    ui.rcOverlay.classList.add('hidden');
+    focusEditor();
+    const skipped = targets.length - changes.length;
+    const how = seqOp === 'rev' ? '' : ` (as ${done[0].as === 'dna' ? 'DNA' : 'RNA'})`;
+    say((fasta ? `${o.past} ${plural(changes.length, 'sequence')}${kindsText(done)}.`
+      : `${o.past} the text${how}.`) +
+      (skipped ? ` ${plural(skipped, 'sequence')} skipped.` : '') + ' Undo reverses it.');
+  }
+
   /* ---------- position and search ---------- */
 
   function goToPosition() {
@@ -1050,7 +1372,7 @@
     const has = Boolean(state.doc);
     ui.undoBtn.disabled = state.history.length === 0;
     ui.redoBtn.disabled = state.future.length === 0;
-    ['saveTxt', 'saveFasta', 'insertBtn', 'rangeBtn', 'batchBtn', 'closeBtn', 'posGo'].forEach(id => {
+    ['saveTxt', 'saveFasta', 'insertBtn', 'rangeBtn', 'batchBtn', 'rcBtn', 'revBtn', 'compBtn', 'closeBtn', 'posGo'].forEach(id => {
       ui[id].disabled = !has;
     });
     if (!has) {
@@ -1314,6 +1636,22 @@
   });
   ui.batchOverlay.addEventListener('mousedown', e => {
     if (e.target === ui.batchOverlay) closeBatch();
+  });
+
+  ui.rcBtn.addEventListener('click', () => openRc('rc'));
+  ui.revBtn.addEventListener('click', () => openRc('rev'));
+  ui.compBtn.addEventListener('click', () => openRc('comp'));
+  ui.rcAs.addEventListener('change', rcPreview);
+  ui.rcList.addEventListener('change', rcPreview);
+  ui.rcPickAll.addEventListener('click', () => setRcPicks(true));
+  ui.rcPickNone.addEventListener('click', () => setRcPicks(false));
+  ui.rcCancel.addEventListener('click', closeRc);
+  ui.rcApply.addEventListener('click', applyRc);
+  ui.rcOverlay.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeRc();
+  });
+  ui.rcOverlay.addEventListener('mousedown', e => {
+    if (e.target === ui.rcOverlay) closeRc();
   });
 
   ui.undoBtn.addEventListener('click', undo);

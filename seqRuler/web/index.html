@@ -47,11 +47,16 @@
       <label>with <input id="rangeText" type="text" placeholder="leave empty to delete"></label>
       <button id="rangeBtn" type="button" disabled>Replace</button>
       <button id="batchBtn" type="button" disabled title="Replace one character at a chosen position in the sequences you pick, or in all of them">Edit across sequences…</button>
+      <button id="rcBtn" type="button" disabled title="Reverse complement DNA or RNA: the sequences you pick, or all of them">Reverse complement…</button>
+      <button id="revBtn" type="button" disabled title="Reverse the sequences you pick, or all of them (any sequence, protein too)">Reverse…</button>
+      <button id="compBtn" type="button" disabled title="Complement DNA or RNA without reversing: the sequences you pick, or all of them">Complement…</button>
       <span class="spacer"></span>
-      <label>Save line length <input id="saveWidth" type="number" min="10" max="1000" step="1" value="60" class="num"></label>
-      <label id="fastaHeaderWrap" class="hidden">FASTA header <input id="fastaHeader" type="text" value="sequence"></label>
-      <button id="saveTxt" type="button" disabled>Save as .txt</button>
-      <button id="saveFasta" type="button" disabled>Save as .fasta</button>
+      <span class="bar-group">
+        <label>Save line length <input id="saveWidth" type="number" min="10" max="1000" step="1" value="60" class="num"></label>
+        <label id="fastaHeaderWrap" class="hidden">FASTA header <input id="fastaHeader" type="text" value="sequence"></label>
+        <button id="saveTxt" type="button" disabled>Save as .txt</button>
+        <button id="saveFasta" type="button" disabled>Save as .fasta</button>
+      </span>
     </div>
     <details id="pasteBox" open>
       <summary>Paste text or FASTA</summary>
@@ -98,12 +103,53 @@
           <button id="batchPickAll" type="button">Select all</button>
           <button id="batchPickNone" type="button">Clear</button>
         </div>
-        <div id="batchList"></div>
+        <div class="pick-search">
+          <label>Search headers <input id="batchSearch" type="search" placeholder="text in a header" spellcheck="false" autocomplete="off"></label>
+          <span id="batchSearchCount" class="count-tab hidden" aria-live="polite"></span>
+          <button id="batchSearchGo" type="button" title="Show only the sequences whose header matches (Enter)">Show matches</button>
+          <button id="batchSearchAll" type="button" class="hidden" title="Show every sequence again">Show all</button>
+        </div>
+        <div id="batchList" class="pick-list"></div>
       </div>
       <p id="batchMessage"></p>
       <div class="buttons">
         <button id="batchCancel" type="button">Cancel</button>
         <button id="batchApply" type="button">Apply</button>
+      </div>
+    </div>
+  </div>
+  <div id="rcOverlay" class="overlay hidden">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rcTitle">
+      <h2 id="rcTitle">Reverse complement sequences</h2>
+      <div class="fields">
+        <label id="rcAsWrap" title="Auto reads a sequence with U and no T as RNA (A pairs with U), anything else as DNA (A pairs with T)">Read as
+          <select id="rcAs">
+            <option value="auto" selected>Auto (DNA or RNA for each sequence)</option>
+            <option value="dna">DNA (A pairs with T)</option>
+            <option value="rna">RNA (A pairs with U)</option>
+          </select>
+        </label>
+        <label id="rcMarkWrap" class="check" title="Adds the words to the header of every sequence that is changed, so the saved file shows it"><input id="rcMark" type="checkbox"> <span>Add “<span id="rcMarkWord">reverse complement</span>” to the headers</span></label>
+      </div>
+      <div id="rcPicks">
+        <div class="picks-head">
+          <strong id="rcPicksTitle">Sequences to reverse complement</strong>
+          <span class="spacer"></span>
+          <button id="rcPickAll" type="button">Select all</button>
+          <button id="rcPickNone" type="button">Clear</button>
+        </div>
+        <div class="pick-search">
+          <label>Search headers <input id="rcSearch" type="search" placeholder="text in a header" spellcheck="false" autocomplete="off"></label>
+          <span id="rcSearchCount" class="count-tab hidden" aria-live="polite"></span>
+          <button id="rcSearchGo" type="button" title="Show only the sequences whose header matches (Enter)">Show matches</button>
+          <button id="rcSearchAll" type="button" class="hidden" title="Show every sequence again">Show all</button>
+        </div>
+        <div id="rcList" class="pick-list"></div>
+      </div>
+      <p id="rcMessage" class="sheet-message"></p>
+      <div class="buttons">
+        <button id="rcCancel" type="button">Cancel</button>
+        <button id="rcApply" type="button">Apply</button>
       </div>
     </div>
   </div>

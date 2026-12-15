@@ -423,6 +423,73 @@
     return toFasta(doc, width, '', doc.prefix);
   }
 
+  /* ---------- reverse complement ---------- */
+
+  // Complements of the IUPAC nucleotide codes. T and U both pair with A; what A becomes (T or U)
+  // depends on whether the sequence is read as DNA or RNA. S, W and N are their own complements.
+  // Gap and stop characters (- . *) stay as they are. Lower case stays lower case.
+  const PAIRS = { A: 'T', T: 'A', U: 'A', G: 'C', C: 'G', R: 'Y', Y: 'R', K: 'M', M: 'K',
+    B: 'V', V: 'B', D: 'H', H: 'D', S: 'S', W: 'W', N: 'N', X: 'X', '-': '-', '.': '.', '*': '*' };
+  const KEPT = ' \t\n';   // spaces and tabs move with the sequence; line breaks keep their places
+
+  // Says what a sequence looks like: 'dna' (has T, or neither T nor U), 'rna' (has U and no T),
+  // 'mixed' (both T and U), 'empty' (no residues), or 'none' when it holds characters that are not
+  // nucleotide codes (listed in bad, at most 8). Also counts T and U.
+  function nucleicType(text) {
+    let t = 0, u = 0, residues = 0;
+    const bad = [];
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charAt(i);
+      if (KEPT.indexOf(c) !== -1) continue;
+      const up = c.toUpperCase();
+      if (!Object.prototype.hasOwnProperty.call(PAIRS, up)) {
+        if (bad.indexOf(c) === -1 && bad.length < 8) bad.push(c);
+        continue;
+      }
+      residues++;
+      if (up === 'T') t++;
+      else if (up === 'U') u++;
+    }
+    let type = 'dna';
+    if (bad.length) type = 'none';
+    else if (residues === 0) type = 'empty';
+    else if (t && u) type = 'mixed';
+    else if (u) type = 'rna';
+    return { type: type, bad: bad, t: t, u: u, residues: residues };
+  }
+
+  // Reverses and/or complements text. op is 'rc' (reverse complement), 'rev' (reverse only) or
+  // 'comp' (complement only). as is 'dna' (A pairs with T) or 'rna' (A pairs with U); it does not
+  // matter for 'rev'. Line breaks stay where they are, so every line keeps its length. Returns null
+  // when complementing text that holds characters that are not nucleotide codes. Reversing alone
+  // works on any characters (protein too).
+  function transformSequence(text, op, as) {
+    const rev = op !== 'comp';
+    const comp = op !== 'rev';
+    const a = as === 'rna' ? 'U' : 'T';
+    const out = [];
+    const n = text.length;
+    for (let k = 0; k < n; k++) {
+      const c = text.charAt(rev ? n - 1 - k : k);
+      if (c === '\n') continue;
+      if (!comp || KEPT.indexOf(c) !== -1) { out.push(c); continue; }
+      const up = c.toUpperCase();
+      if (!Object.prototype.hasOwnProperty.call(PAIRS, up)) return null;
+      const p = up === 'A' ? a : PAIRS[up];
+      out.push(c === up ? p : p.toLowerCase());
+    }
+    // Put the line breaks back at the same places.
+    if (text.indexOf('\n') === -1) return out.join('');
+    const res = [];
+    let j = 0;
+    for (let i = 0; i < n; i++) res.push(text.charAt(i) === '\n' ? '\n' : out[j++]);
+    return res.join('');
+  }
+
+  function reverseComplement(text, as) {
+    return transformSequence(text, 'rc', as);
+  }
+
   function baseName(name) {
     const file = String(name || '').split(/[\\/]/).pop().replace(/\.[^.]*$/, '');
     return file.trim().replace(/\s+/g, '_') || 'sequence';
@@ -450,6 +517,9 @@
     insertAt: insertAt,
     toFasta: toFasta,
     toText: toText,
+    nucleicType: nucleicType,
+    reverseComplement: reverseComplement,
+    transformSequence: transformSequence,
     baseName: baseName
   };
 })();

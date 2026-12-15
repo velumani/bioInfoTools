@@ -57,6 +57,14 @@ input[type="text"], input[type="search"] {
   border-radius: 5px;
 }
 #searchInput { width: 230px; }
+/* Controls that stay on one line together; when the row wraps, the group moves to the right of the next line. */
+.bar-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px 12px;
+  margin-left: auto;
+}
+
 #insertText, #fastaHeader { width: 140px; }
 #rangeText { width: 170px; }
 #recordSelect { max-width: 330px; padding: 2px 4px; }
@@ -298,7 +306,7 @@ details summary {
 
 .picks-head .spacer { flex: 1; }
 
-#batchList {
+#batchList, .pick-list {
   min-height: 48px;
   max-height: 260px;
   overflow: auto;
@@ -307,11 +315,37 @@ details summary {
   border-radius: 5px;
 }
 
-#batchList label {
+#batchList label, .pick-list label {
   display: flex;
   padding: 2px 0;
   white-space: nowrap;
 }
+
+.pick-list label.off { color: #8a919c; }
+.pick-list .kind { margin-left: 8px; color: #5b6470; }
+.pick-list .kind.warn { color: #9a5b00; }
+
+/* Header search inside the sequence lists */
+.pick-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 8px 0 6px;
+}
+.pick-search input { width: 150px; }
+.count-tab {
+  padding: 1px 9px;
+  border-radius: 10px;
+  background: #e8f0fe;
+  color: #1a4fa0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.count-tab.none { background: #fdecea; color: #b42318; }
+.pick-list label[hidden] { display: none; }
+.pick-list mark { background: #ffe27a; color: inherit; padding: 0; border-radius: 2px; }
+.pick-list .filter-note { padding: 3px 0 5px; color: #5b6470; font-size: 12px; }
 
 .buttons {
   display: flex;
@@ -319,12 +353,12 @@ details summary {
   gap: 8px;
 }
 
-#batchMessage {
+#batchMessage, .sheet-message {
   min-height: 1.4em;
   margin: 0;
   color: #374151;
 }
-#batchMessage.error { color: #b42318; }
+#batchMessage.error, .sheet-message.error { color: #b42318; }
 
 /* File check bar under the toolbar: green when the file has no unexpected markings, amber when it has. */
 .notice {
